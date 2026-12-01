@@ -1428,6 +1428,34 @@ false
 
 
 
+## my\.router\.bridgeInterfaces\.\<name>\.multicastSnooping
+
+
+
+IGMP/MLD snooping on the bridge, only used when ` multicast ` is on (the
+querier then stays on either way)\. With snooping off the bridge floods
+multicast to every port instead of only to the ports that joined the
+group, which a setup needs when its multicast members never join
+through the bridge’s own snooping table\.
+
+
+
+*Type:*
+boolean
+
+
+
+*Default:*
+
+```nix
+true
+```
+
+*Declared by:*
+ - [/home/runner/work/nixos-router-module/nixos-router-module/nixosModule/options\.nix](file:///home/runner/work/nixos-router-module/nixos-router-module/nixosModule/options.nix)
+
+
+
 ## my\.router\.bridgeInterfaces\.\<name>\.name
 
 
@@ -3263,8 +3291,6 @@ CIDR (IP and Subnet\. Example: 192\.168\.1\.4/24)
 
 ## my\.router\.configInterface\.\<name>\.vlans\.\*\.dhcp\.server\.authoritative
 
-
-
 Override ` dhcp.server.generalSettings.authoritative ` (the
 global value, on by default) for this subnet only\.
 
@@ -3301,6 +3327,8 @@ false
 
 
 ## my\.router\.configInterface\.\<name>\.vlans\.\*\.dhcp\.server\.classless-static-route
+
+
 
 Expose all other subnets, declared as a ` dhcp.server.address `,
 as a classless static route (Option: 121)\.
@@ -6543,8 +6571,6 @@ signed integer
 
 ## my\.router\.vxlanInterfaces\.\<name>\.dhcp\.server\.gateway
 
-
-
 Default route advertised to clients (kea ` routers `):
 
  - ` null ` (the default): this router’s own ` address `\.
@@ -6578,6 +6604,8 @@ null
 
 
 ## my\.router\.vxlanInterfaces\.\<name>\.dhcp\.server\.id
+
+
 
 Subnet IDs must be greater than zero and less than 4294967295
 
