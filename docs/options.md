@@ -680,6 +680,48 @@ integer between 1 and 4294967294 (both inclusive)
 
 
 
+## my\.router\.bridgeInterfaces\.\<name>\.dhcp\.server\.lastIP
+
+
+
+Set the last IP address provided by the DHCP Server, counted
+the same way as ` firstIP `: the Nth address of the subnet from
+its network address\. Keeps the top of the network free for
+static devices\.
+Example: ` 250 ` for subnet ` 192.168.1.0/24 `
+will be calculated to ` 192.168.1.250 `\.
+
+` null ` (the default) ends the pool at the last usable host
+address of the subnet\. Must be at least ` firstIP ` and must not
+go past that last usable host address (the broadcast address
+is never handed out)\.
+
+
+
+*Type:*
+null or signed integer
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+*Example:*
+
+```nix
+250
+```
+
+*Declared by:*
+ - [/home/runner/work/nixos-router-module/nixos-router-module/nixosModule/options\.nix](file:///home/runner/work/nixos-router-module/nixos-router-module/nixosModule/options.nix)
+
+
+
 ## my\.router\.bridgeInterfaces\.\<name>\.dhcp\.server\.ntp-servers
 
 
@@ -2182,6 +2224,48 @@ integer between 1 and 4294967294 (both inclusive)
 
 
 
+## my\.router\.configInterface\.\<name>\.dhcp\.server\.lastIP
+
+
+
+Set the last IP address provided by the DHCP Server, counted
+the same way as ` firstIP `: the Nth address of the subnet from
+its network address\. Keeps the top of the network free for
+static devices\.
+Example: ` 250 ` for subnet ` 192.168.1.0/24 `
+will be calculated to ` 192.168.1.250 `\.
+
+` null ` (the default) ends the pool at the last usable host
+address of the subnet\. Must be at least ` firstIP ` and must not
+go past that last usable host address (the broadcast address
+is never handed out)\.
+
+
+
+*Type:*
+null or signed integer
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+*Example:*
+
+```nix
+250
+```
+
+*Declared by:*
+ - [/home/runner/work/nixos-router-module/nixos-router-module/nixosModule/options\.nix](file:///home/runner/work/nixos-router-module/nixos-router-module/nixosModule/options.nix)
+
+
+
 ## my\.router\.configInterface\.\<name>\.dhcp\.server\.ntp-servers
 
 
@@ -3240,8 +3324,6 @@ null
 
 ## my\.router\.configInterface\.\<name>\.vlans\.\*\.dhcp\.server
 
-
-
 Configure this interface as a DHCP server (reservations, pools, PXE boot, etc\. – see the options below)\.
 
 
@@ -3290,6 +3372,8 @@ CIDR (IP and Subnet\. Example: 192\.168\.1\.4/24)
 
 
 ## my\.router\.configInterface\.\<name>\.vlans\.\*\.dhcp\.server\.authoritative
+
+
 
 Override ` dhcp.server.generalSettings.authoritative ` (the
 global value, on by default) for this subnet only\.
@@ -3687,6 +3771,48 @@ integer between 1 and 4294967294 (both inclusive)
 
 ```nix
 1024
+```
+
+*Declared by:*
+ - [/home/runner/work/nixos-router-module/nixos-router-module/nixosModule/options\.nix](file:///home/runner/work/nixos-router-module/nixos-router-module/nixosModule/options.nix)
+
+
+
+## my\.router\.configInterface\.\<name>\.vlans\.\*\.dhcp\.server\.lastIP
+
+
+
+Set the last IP address provided by the DHCP Server, counted
+the same way as ` firstIP `: the Nth address of the subnet from
+its network address\. Keeps the top of the network free for
+static devices\.
+Example: ` 250 ` for subnet ` 192.168.1.0/24 `
+will be calculated to ` 192.168.1.250 `\.
+
+` null ` (the default) ends the pool at the last usable host
+address of the subnet\. Must be at least ` firstIP ` and must not
+go past that last usable host address (the broadcast address
+is never handed out)\.
+
+
+
+*Type:*
+null or signed integer
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+*Example:*
+
+```nix
+250
 ```
 
 *Declared by:*
@@ -6481,8 +6607,6 @@ one of “lan”, “forward-only”
 
 ## my\.router\.vxlanInterfaces\.\<name>\.dhcp\.server\.dns-servers
 
-
-
 The DNS server(s) advertised to DHCP clients (kea
 ` domain-name-servers `):
 
@@ -6571,6 +6695,8 @@ signed integer
 
 ## my\.router\.vxlanInterfaces\.\<name>\.dhcp\.server\.gateway
 
+
+
 Default route advertised to clients (kea ` routers `):
 
  - ` null ` (the default): this router’s own ` address `\.
@@ -6620,6 +6746,48 @@ integer between 1 and 4294967294 (both inclusive)
 
 ```nix
 1024
+```
+
+*Declared by:*
+ - [/home/runner/work/nixos-router-module/nixos-router-module/nixosModule/options\.nix](file:///home/runner/work/nixos-router-module/nixos-router-module/nixosModule/options.nix)
+
+
+
+## my\.router\.vxlanInterfaces\.\<name>\.dhcp\.server\.lastIP
+
+
+
+Set the last IP address provided by the DHCP Server, counted
+the same way as ` firstIP `: the Nth address of the subnet from
+its network address\. Keeps the top of the network free for
+static devices\.
+Example: ` 250 ` for subnet ` 192.168.1.0/24 `
+will be calculated to ` 192.168.1.250 `\.
+
+` null ` (the default) ends the pool at the last usable host
+address of the subnet\. Must be at least ` firstIP ` and must not
+go past that last usable host address (the broadcast address
+is never handed out)\.
+
+
+
+*Type:*
+null or signed integer
+
+
+
+*Default:*
+
+```nix
+null
+```
+
+
+
+*Example:*
+
+```nix
+250
 ```
 
 *Declared by:*
