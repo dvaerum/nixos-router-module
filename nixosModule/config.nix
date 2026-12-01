@@ -74,6 +74,10 @@ let
     ''
   );
 
+  # Index (counted from the network address) of the first address a DHCP
+  # server hands out; the option's own default is 5.
+  dhcpFirstIndex = dhcp_server: if dhcp_server.firstIP == null then 5 else dhcp_server.firstIP;
+
   # Whether the module's NTP server (ntpd) serves this DHCP subnet: its own
   # `ntpServerEnable` if set, else the global one.
   ntpServerEnabledFor =
@@ -84,31 +88,51 @@ let
       cfg.dhcp.server.generalSettings.ntpServerEnable;
 in
 (lib.mkIf cfg.enable {
-  assertions = lib.lists.concatMap (vxlan_conf: [
-    {
-      assertion =
-        lib.length (
-          lib.filter (x: x) [
-            (vxlan_conf.remote != null)
-            (vxlan_conf.group != null)
-            vxlan_conf.listen
-          ]
-        ) == 1;
-      message = "my.router.vxlanInterfaces.${vxlan_conf.name}: set exactly one of `remote` (unicast), `group` (multicast) or `listen` (hub).";
-    }
-    {
-      assertion = (vxlan_conf.group == null) == (vxlan_conf.device == null);
-      message = "my.router.vxlanInterfaces.${vxlan_conf.name}: `group` and `device` must be set together (multicast mode needs the underlay `device`).";
-    }
-    {
-      assertion =
-        vxlan_conf.device == null
-        || lib.any (i: i.name == vxlan_conf.device) (
-          lib.attrsets.attrValues cfgConfigInterface ++ lib.attrsets.attrValues cfg.bridgeInterfaces
-        );
-      message = "my.router.vxlanInterfaces.${vxlan_conf.name}: `device = \"${toString vxlan_conf.device}\"` is not a `configInterface` or `bridgeInterfaces` entry.";
-    }
-  ]) (lib.attrsets.attrValues cfg.vxlanInterfaces);
+  assertions =
+    lib.lists.concatMap (vxlan_conf: [
+      {
+        assertion =
+          lib.length (
+            lib.filter (x: x) [
+              (vxlan_conf.remote != null)
+              (vxlan_conf.group != null)
+              vxlan_conf.listen
+            ]
+          ) == 1;
+        message = "my.router.vxlanInterfaces.${vxlan_conf.name}: set exactly one of `remote` (unicast), `group` (multicast) or `listen` (hub).";
+      }
+      {
+        assertion = (vxlan_conf.group == null) == (vxlan_conf.device == null);
+        message = "my.router.vxlanInterfaces.${vxlan_conf.name}: `group` and `device` must be set together (multicast mode needs the underlay `device`).";
+      }
+      {
+        assertion =
+          vxlan_conf.device == null
+          || lib.any (i: i.name == vxlan_conf.device) (
+            lib.attrsets.attrValues cfgConfigInterface ++ lib.attrsets.attrValues cfg.bridgeInterfaces
+          );
+        message = "my.router.vxlanInterfaces.${vxlan_conf.name}: `device = \"${toString vxlan_conf.device}\"` is not a `configInterface` or `bridgeInterfaces` entry.";
+      }
+    ]) (lib.attrsets.attrValues cfg.vxlanInterfaces)
+    ++ lib.lists.concatMap (
+      dhcp_interface_conf:
+      let
+        dhcp_server = dhcp_interface_conf.dhcp.server;
+        where = "my.router.*.${dhcp_interface_conf.interfaceName}.dhcp.server";
+        # Index of the last usable host address, the highest `lastIP` allowed.
+        maxIndex = (ipv4_fn.fromCidrString dhcp_server.address).addresses;
+      in
+      lib.optionals (dhcp_server.lastIP != null) [
+        {
+          assertion = dhcp_server.lastIP >= dhcpFirstIndex dhcp_server;
+          message = "${where}: `lastIP = ${toString dhcp_server.lastIP}` is before the first address handed out (`firstIP = ${toString (dhcpFirstIndex dhcp_server)}`); it must be greater than or equal to it.";
+        }
+        {
+          assertion = dhcp_server.lastIP <= maxIndex;
+          message = "${where}: `lastIP = ${toString dhcp_server.lastIP}` is beyond the last usable address of `${dhcp_server.address}` (${toString maxIndex}); the broadcast address cannot be handed out.";
+        }
+      ]
+    ) cfgSetDhcpServerInterfaceOnly;
 
   warnings =
     lib.forEach
@@ -370,11 +394,10 @@ in
 
             subnet = "${cidr.network}/${builtins.toString cidr.prefix}";
 
-            dhcpFirstIP =
-              if dhcp_server.firstIP == null then
-                ipv4_fn.nthAddress subnet 5
-              else
-                ipv4_fn.nthAddress subnet dhcp_server.firstIP;
+            dhcpFirstIP = ipv4_fn.nthAddress subnet (dhcpFirstIndex dhcp_server);
+
+            dhcpLastIP =
+              if dhcp_server.lastIP == null then cidr.maxAddr else ipv4_fn.nthAddress subnet dhcp_server.lastIP;
 
             domainNames = dhcp_server.domainName ++ cfg.dhcp.server.generalSettings.domainName;
 
@@ -402,7 +425,7 @@ in
             pools = [
               (
                 {
-                  pool = "${dhcpFirstIP} - ${cidr.maxAddr}";
+                  pool = "${dhcpFirstIP} - ${dhcpLastIP}";
                 }
                 // lib.attrsets.optionalAttrs dhcp_server.reservations-only {
                   client-class = "KNOWN";

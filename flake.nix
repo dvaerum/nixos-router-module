@@ -75,6 +75,7 @@
         checks = {
           basic-routing = tests.basic-routing;
           dhcp-server = tests.dhcp-server;
+          dhcp-last-ip = tests.dhcp-last-ip;
           dhcp-authoritative = tests.dhcp-authoritative;
           dhcp-kea-logging = tests.dhcp-kea-logging;
           dhcp-kea-logging-wire = tests.dhcp-kea-logging-wire;

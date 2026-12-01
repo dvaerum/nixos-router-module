@@ -454,6 +454,24 @@ let
               type = int;
               default = 5;
             };
+            lastIP = mkOption {
+              description = ''
+                Set the last IP address provided by the DHCP Server, counted
+                the same way as `firstIP`: the Nth address of the subnet from
+                its network address. Keeps the top of the network free for
+                static devices.
+                Example: `250` for subnet `192.168.1.0/24`
+                          will be calculated to `192.168.1.250`.
+
+                `null` (the default) ends the pool at the last usable host
+                address of the subnet. Must be at least `firstIP` and must not
+                go past that last usable host address (the broadcast address
+                is never handed out).
+              '';
+              type = nullOr int;
+              default = null;
+              example = 250;
+            };
 
             classless-static-route = mkOption {
               description = ''
