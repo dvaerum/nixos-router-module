@@ -98,6 +98,7 @@
           iso-builder-network-download-options = tests.iso-builder-network-download-options;
           iso-builder-kernel-selection = tests.iso-builder-kernel-selection;
           iso-builder-nfs-boot = tests.iso-builder-nfs-boot;
+          bridge-multicast-snooping = tests.bridge-multicast-snooping;
           vxlan = tests.vxlan;
           dns-server = tests.dns-server;
           dns-server-disabled = tests.dns-server-disabled;

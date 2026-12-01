@@ -206,8 +206,9 @@ in
               # bridge itself act as an IGMP querier. IGMP snooping is on by default,
               # but without a querier on the segment the bridge's mdb entries time out
               # and it silently stops forwarding multicast to its ports.
+              # `multicastSnooping = false` floods multicast to every port instead.
               bridgeConfig = lib.attrsets.optionalAttrs bridge_conf.multicast {
-                MulticastSnooping = true;
+                MulticastSnooping = bridge_conf.multicastSnooping;
                 MulticastQuerier = true;
               };
             };

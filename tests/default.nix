@@ -20,6 +20,7 @@ in
     (import ./dhcp-ntp-servers-wire.nix { inherit pkgs nixosModule; }).serveVm;
   dhcp-authoritative-wire = (import ./dhcp-authoritative-wire.nix { inherit pkgs nixosModule; }).vm;
   dhcp-client-use-routes = import ./dhcp-client-use-routes.nix { inherit pkgs nixosModule; };
+  bridge-multicast-snooping = import ./bridge-multicast-snooping.nix { inherit pkgs nixosModule; };
   vxlan = import ./vxlan.nix { inherit pkgs nixosModule; };
   dns-server = dns-server.vm;
   dns-server-disabled = dns-server.disabledCheck;

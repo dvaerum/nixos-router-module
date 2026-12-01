@@ -1068,7 +1068,22 @@ in
         type = attrsOf (
           submodule (
             { name, ... }: {
-              options = interfaceSharedOptionsWithoutBridge // networkInferfaceNameOptions;
+              options =
+                interfaceSharedOptionsWithoutBridge
+                // networkInferfaceNameOptions
+                // {
+                  multicastSnooping = mkOption {
+                    description = ''
+                      IGMP/MLD snooping on the bridge, only used when `multicast` is on (the
+                      querier then stays on either way). With snooping off the bridge floods
+                      multicast to every port instead of only to the ports that joined the
+                      group, which a setup needs when its multicast members never join
+                      through the bridge's own snooping table.
+                    '';
+                    type = bool;
+                    default = true;
+                  };
+                };
               config.name = lib.mkDefault name;
             }
           )
