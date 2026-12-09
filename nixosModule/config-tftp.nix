@@ -280,11 +280,19 @@ lib.mkMerge [
     # one while another ISO is added or removed. `pxe-boot-prepare refresh`
     # touches only the ISOs that changed. Several changes in a row just
     # cause a few cheap refreshes, serialised by the prepare lock.
+    #
+    # `nix_isos_dir` is a symlink to a store `linkFarm` and a new build
+    # retargets it. A watch on the symlink follows it to the old, immutable
+    # farm and never fires, so the symlink's parent is watched instead: it
+    # sees the symlink replaced (tests/pxe-boot/nix-iso-switch.nix).
     systemd.paths.pxe-boot-prepare-auto-refresh = {
       wantedBy = [ "paths.target" ];
       pathConfig = {
         Unit = "pxe-boot-prepare-refresh.service";
-        PathChanged = [ iso_folder_path ] ++ lib.optional (cfg.pxe-boot.nixIsos != [ ]) nix_isos_dir;
+        PathChanged = [
+          iso_folder_path
+        ]
+        ++ lib.optional (cfg.pxe-boot.nixIsos != [ ]) (builtins.dirOf nix_isos_dir);
       };
     };
 

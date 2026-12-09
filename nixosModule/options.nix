@@ -1294,7 +1294,9 @@ in
             Where the `nixIsos` symlink farm is exposed via
             `systemd.tmpfiles.rules "L+"` (added to `isoFolderPaths`
             alongside the manually-managed `isoFolderPath` whenever
-            `nixIsos` is non-empty).
+            `nixIsos` is non-empty). The directory that holds this symlink is
+            watched for changes, so a new build's ISOs are picked up on a
+            switch; keep it somewhere that is not otherwise busy.
           '';
           type = types.path;
           default = "/var/lib/pxe-boot/nix-isos";

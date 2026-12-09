@@ -1232,7 +1232,11 @@ in
       hasLPlusRule = builtins.any (r: pkgs.lib.hasPrefix "L+ ${nixIsosDir} " r) tmpfilesRules;
       pathChanged =
         evaluatedGood.config.systemd.paths.pxe-boot-prepare-auto-refresh.pathConfig.PathChanged;
-      hasPathChangedEntry = builtins.elem nixIsosDir pathChanged;
+      # `nixIsosDir` is itself a symlink to a store `linkFarm`, so a watch on
+      # it follows the link and never sees it retargeted to a new farm (see
+      # nix-iso-switch.nix, the VM test that proves it); the directory holding
+      # that symlink is the one that sees it replaced.
+      hasPathChangedEntry = builtins.elem (builtins.dirOf nixIsosDir) pathChanged;
 
       # Starting a unit that is already active is a no-op, and
       # `pxe-boot-prepare.service` is a RemainAfterExit oneshot that stays
@@ -1267,7 +1271,7 @@ in
           ok = hasLPlusRule;
         }
         {
-          name = "auto-refresh path unit's PathChanged includes nixIsosDir";
+          name = "auto-refresh path unit's PathChanged includes the directory holding the nixIsosDir symlink";
           ok = hasPathChangedEntry;
         }
         {

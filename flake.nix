@@ -95,6 +95,7 @@
           pxe-boot-secure-boot = tests.pxe-boot-secure-boot;
           pxe-boot-nixos-nfs = tests.pxe-boot-nixos-nfs;
           pxe-boot-nfs-refresh = tests.pxe-boot-nfs-refresh;
+          pxe-boot-nix-iso-switch = tests.pxe-boot-nix-iso-switch;
           pxe-boot-picky-client = tests.pxe-boot-picky-client;
           iso-builder-network-download-options = tests.iso-builder-network-download-options;
           iso-builder-kernel-selection = tests.iso-builder-kernel-selection;
