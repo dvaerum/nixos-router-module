@@ -64,11 +64,12 @@ fn common_boot_params(boot_info: &BootInfo) -> Vec<String> {
         // Increase loglevel to debug boot issues
         "loglevel=7".to_string(),
         "lsm=landlock,yama,bpf".to_string(),
-        // Without this, kernel output only goes to the VGA console,
-        // invisible to serial-only capture (e.g. nixosTest's VM logs).
-        // Serial only (not also tty0): the kernel treats the LAST
-        // console= as preferred for later output, so listing both
-        // silently stops routing to serial once systemd takes over.
+        // The LAST console= becomes /dev/console, which systemd's own
+        // output uses: serial stays last so serial-only capture (e.g.
+        // nixosTest's VM logs) keeps working. tty0 is listed first so
+        // kernel messages also reach a real monitor; serial alone left a
+        // NUC's screen blank after "Booting the kernel".
+        "console=tty0".to_string(),
         "console=ttyS0,115200".to_string(),
     ];
 
@@ -495,6 +496,23 @@ mod tests {
             .unwrap();
         assert!(params.contains(&"init=/nix/store/x/init".to_string()));
         assert!(params.contains(&"console=ttyS0,115200".to_string()));
+    }
+
+    #[test]
+    fn kernel_output_reaches_the_screen_and_serial_with_serial_last() {
+        let d = NixOsDetector::new();
+        let nfs = d
+            .generate_nfs_boot_params("h:/p", &bi(Some("/nix/store/x/init")), None)
+            .unwrap();
+        let http = d.generate_boot_params("http://gw/i.iso", "http://gw/m", &bi(Some("/nix/store/x/init")), None);
+        for params in [nfs, http] {
+            let consoles: Vec<&str> = params
+                .iter()
+                .filter(|p| p.starts_with("console="))
+                .map(String::as_str)
+                .collect();
+            assert_eq!(consoles, ["console=tty0", "console=ttyS0,115200"]);
+        }
     }
 
     #[test]
