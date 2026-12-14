@@ -747,16 +747,12 @@ in
     if (lib.versionAtLeast lib.trivial.release "26.05") then
       {
         settings.Resolve = {
-          DNSStubListenerExtra = [
-            "0.0.0.0"
-          ];
           MulticastDNS = "no";
         };
       }
     else
       {
         extraConfig = ''
-          DNSStubListenerExtra=0.0.0.0
           MulticastDNS=no
         '';
       }
