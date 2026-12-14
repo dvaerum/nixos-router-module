@@ -19,11 +19,16 @@ in
           1
           2
           3
+          4
         ];
 
         networking.useDHCP = false;
 
         environment.systemPackages = [ pkgs.bind.dnsutils ];
+
+        # The fake upstream cannot serve signed answers, so the test zone is
+        # exempt from DNSSEC validation.
+        services.unbound.settings.server.domain-insecure = "example.org";
 
         # Fake blocklist source: serves a tiny hosts-format file so the
         # blocklist-update service has something to fetch without real
@@ -99,6 +104,36 @@ in
               };
               forwarding = true;
             };
+            # WAN side: static address whose dns-servers resolved aggregates
+            # and unbound forwards to.
+            eth4.dhcp.static = {
+              ip-address = "198.51.100.1/24";
+              dns-servers = [ "198.51.100.53" ];
+            };
+          };
+        };
+      };
+
+      # Upstream resolver on the router's WAN-side VLAN.
+      upstream = { ... }: {
+        virtualisation.vlans = [ 4 ];
+        networking.useDHCP = false;
+        networking.interfaces.eth1.ipv4.addresses = lib.mkForce [
+          {
+            address = "198.51.100.53";
+            prefixLength = 24;
+          }
+        ];
+        networking.firewall.enable = false;
+        environment.systemPackages = [ pkgs.bind.dnsutils ];
+        services.dnsmasq = {
+          enable = true;
+          resolveLocalQueries = false;
+          settings = {
+            no-resolv = true;
+            address = [
+              "/external.example.org/203.0.113.7"
+            ];
           };
         };
       };
@@ -148,11 +183,38 @@ in
             assert "interface: 192.168.70.1" not in conf, f"eth3 (dns-server.enable=false) must not be bound:\n{conf}"
             assert "interface: 0.0.0.0" not in conf, f"must never bind 0.0.0.0:\n{conf}"
 
-        with subtest("forward-only interface still resolves via resolved's stub"):
+        with subtest("forward-only interface answers localhost itself"):
             router.succeed("dig @192.168.60.1 localhost A +short | grep -q 127.0.0.1")
 
-        with subtest("lan interface also resolves via resolved's stub"):
+        with subtest("lan interface answers localhost itself"):
             router.succeed("dig @192.168.50.1 localhost A +short | grep -q 127.0.0.1")
+
+        # Not a `.test` name: unbound NXDOMAINs the RFC 6761 TLDs locally, which
+        # would hide the forward path.
+        upstream.wait_for_unit("dnsmasq.service")
+        router.wait_for_unit("systemd-resolved.service")
+
+        with subtest("a name only the upstream knows is forwarded via resolved on both interfaces"):
+            for addr in ["192.168.50.1", "192.168.60.1"]:
+                router.wait_until_succeeds(
+                    f"dig @{addr} external.example.org A +short | grep -qx 203.0.113.7",
+                    timeout=60,
+                )
+
+        with subtest("resolved has no loopback (127.0.0.1, ::1) among its global DNS servers"):
+            global_line = router.succeed("resolvectl dns").splitlines()[0]
+            assert global_line.startswith("Global:"), f"unexpected resolvectl dns output:\n{global_line}"
+            global_servers = global_line.removeprefix("Global:").split()
+            assert not {"127.0.0.1", "::1"} & set(global_servers), (
+                f"global DNS servers must not include loopback addresses where nothing answers: {global_servers}"
+            )
+
+        with subtest("nothing answers DNS on the router's WAN-side address"):
+            # dig exits 0 on REFUSED and non-zero on a timeout; both are fine, an answer is not.
+            _, out = upstream.execute("dig @198.51.100.1 external.example.org A +time=3 +tries=1")
+            assert "status: NOERROR" not in out and "203.0.113.7" not in out, (
+                f"WAN address must not serve recursive DNS:\n{out}"
+            )
 
         with subtest("spoof.overrides returns the configured IP on a lan interface"):
             router.succeed(

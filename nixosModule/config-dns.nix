@@ -213,6 +213,10 @@ in
     # list_local_zones` etc).
     localControlSocketPath = "/run/unbound/unbound.ctl";
 
+    # Unbound listens off loopback here, so the nixpkgs loopback nameserver
+    # assumption no longer holds.
+    resolveLocalQueries = lib.mkDefault false;
+
     settings = {
       remote-control.control-use-cert = false;
 
@@ -223,6 +227,9 @@ in
         interface = lib.forEach cfgSetDnsServerInterfaceOnly (
           dhcp_interface_conf: (ipv4_fn.fromCidrString dhcp_interface_conf.dhcp.server.address).address
         );
+
+        # The forward target is resolved's loopback stub on purpose.
+        do-not-query-localhost = "no";
 
         access-control = [
           "127.0.0.0/8 allow"
