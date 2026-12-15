@@ -2,6 +2,12 @@
   pkgs ? import <nixpkgs> { },
   nixosModule ? ../.,
 }:
+let
+  # CI runners have no KVM, so networkd there is far slower than on a dev
+  # machine and a test that reads its state too early fails. Throttling it
+  # keeps that race visible everywhere (see wait_for_links_configured below).
+  slowNetworkd.systemd.services.systemd-networkd.serviceConfig.CPUQuota = "2%";
+in
 pkgs.testers.nixosTest {
   name = "router-vxlan";
 
@@ -22,7 +28,10 @@ pkgs.testers.nixosTest {
   #              behind different routers).
   nodes = {
     router1 = { ... }: {
-      imports = [ nixosModule.nixosModules.default ];
+      imports = [
+        nixosModule.nixosModules.default
+        slowNetworkd
+      ];
 
       virtualisation.vlans = [
         1
@@ -75,7 +84,10 @@ pkgs.testers.nixosTest {
     };
 
     router2 = { ... }: {
-      imports = [ nixosModule.nixosModules.default ];
+      imports = [
+        nixosModule.nixosModules.default
+        slowNetworkd
+      ];
 
       virtualisation.vlans = [
         1
@@ -164,6 +176,20 @@ pkgs.testers.nixosTest {
       router2.wait_for_unit("systemd-networkd.service")
       client1.wait_for_unit("multi-user.target")
       client2.wait_for_unit("multi-user.target")
+
+      # networkd is "active" before it has enumerated and configured its links
+      # (on a slow, KVM-less CI runner that gap is long), but the checks below
+      # read what it applies: addresses, bridge membership, joined groups.
+      def wait_for_links_configured(machine, links):
+          for link in links:
+              machine.wait_until_succeeds(
+                  f"networkctl list --no-legend | awk '$2 == \"{link}\" && $NF == \"configured\" {{found=1}} END {{exit !found}}'"
+              )
+
+      for router in [router1, router2]:
+          wait_for_links_configured(
+              router, ["eth1", "eth2", "br-lan", "vxlan1000", "vxlan2000", "vxlan3000", "vxlan4000"]
+          )
 
       with subtest("vxlan1000 netdev exists with the configured VNI on both routers"):
           for router in [router1, router2]:
