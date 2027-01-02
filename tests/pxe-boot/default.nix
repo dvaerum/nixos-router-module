@@ -106,6 +106,12 @@ let
     mkdir -p $out
     cp ${testNixosIso}/iso/*.iso $out/${testIsoName}
     cp ${testNixosIso}/iso/*.iso $out/${findisoFailureIsoName}
+    # Must not be byte-identical to the copy above: a store that hard-links
+    # identical files gives both one inode, `mount -o loop` then reuses one loop
+    # device for both, and /sys reports the other file's name as the backing file.
+    # Trailing bytes after the ISO image are ignored.
+    chmod u+w $out/${findisoFailureIsoName}
+    head -c 2048 /dev/zero >> $out/${findisoFailureIsoName}
 
     # Mock RHEL ISO with expected directory structure
     mkdir -p rhel-root/images/pxeboot
