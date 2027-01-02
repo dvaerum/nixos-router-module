@@ -4,6 +4,11 @@
 }:
 let
   inherit (pkgs) lib;
+
+  # CI runners have no KVM, so the router comes up long after the clients have
+  # started soliciting a lease. Delaying Kea keeps that ordering (and the
+  # clients' timed-out first attempt) visible on fast machines too.
+  slowKea.systemd.services.kea-dhcp4-server.preStart = "${pkgs.coreutils}/bin/sleep 30";
 in
 {
   # Config-only test: bind addresses, per-interface enable/opt-out, and the
@@ -13,7 +18,10 @@ in
 
     nodes = {
       router = { ... }: {
-        imports = [ nixosModule.nixosModules.default ];
+        imports = [
+          nixosModule.nixosModules.default
+          slowKea
+        ];
 
         virtualisation.vlans = [
           1
@@ -279,6 +287,7 @@ in
             assert "192.168.50.100" not in out, f"client-supplied hostname must not override the reservation's:\n{out}"
 
         with subtest("Kea-lease hook publishes a pool client's own hostname (publish-leases.enable)"):
+            client_pool.wait_until_succeeds("ip -4 -o addr show dev eth1 | grep -q 'inet '")
             pool_hostname = client_pool.succeed("hostname").strip()
             pool_addr = json.loads(client_pool.succeed("ip --json addr show eth1"))[0]["addr_info"]
             pool_ip = next(a["local"] for a in pool_addr if a["family"] == "inet")

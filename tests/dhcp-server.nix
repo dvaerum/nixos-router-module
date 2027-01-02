@@ -4,13 +4,21 @@
 }:
 let
   inherit (pkgs) lib;
+
+  # CI runners have no KVM, so the router comes up long after the clients have
+  # started soliciting a lease. Delaying Kea keeps that ordering (and the
+  # clients' timed-out first attempt) visible on fast machines too.
+  slowKea.systemd.services.kea-dhcp4-server.preStart = "${pkgs.coreutils}/bin/sleep 30";
 in
 pkgs.testers.nixosTest {
   name = "router-dhcp-server";
 
   nodes = {
     router = { ... }: {
-      imports = [ nixosModule.nixosModules.default ];
+      imports = [
+        nixosModule.nixosModules.default
+        slowKea
+      ];
 
       virtualisation.vlans = [
         1
@@ -201,11 +209,17 @@ pkgs.testers.nixosTest {
       client3.wait_for_unit("multi-user.target")
       client4.wait_for_unit("multi-user.target")
 
-      # Give DHCP clients time to get addresses
-      client1.sleep(5)
-      client2.sleep(5)
-      client3.sleep(5)
-      client4.sleep(5)
+      # A client that started soliciting before Kea was up times out and retries
+      # later, so wait for what the assertions below read, not for a fixed time.
+      def wait_for_lease(machine, gateway=True):
+          machine.wait_until_succeeds("ip -4 -o addr show dev eth1 | grep -q 'inet '")
+          if gateway:
+              machine.wait_until_succeeds("ip -4 route show default | grep -q default")
+              machine.wait_until_succeeds("grep -q '^nameserver 192\\.168\\.' /etc/resolv.conf")
+
+      for client in [client1, client2, client3]:
+          wait_for_lease(client)
+      wait_for_lease(client4, gateway=False)
 
       with subtest("Client without reservation gets IP from pool"):
           # Should get IP >= 192.168.50.10 (firstIP setting)
